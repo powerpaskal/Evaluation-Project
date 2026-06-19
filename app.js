@@ -1,15 +1,15 @@
 //State & persistence
 const LS_KEY = 'todo_app_state';
 let todos = [];       // array to store id, todo, completed, userId
-let nextLocalId = -1; // negative ids for items you add locally
+let nextLocalId = -1; // negative ids for items you add so they don't interfere with API ids
 // local save
 function saveToLS() {
-  localStorage.setItem(LS_KEY, JSON.stringify({ todos, nextLocalId }));
+  localStorage.setItem(LS_KEY, JSON.stringify({ todos, nextLocalId })); // I stringified for localStorage
 }
 // local load
 function loadFromLS() {
   const raw = localStorage.getItem(LS_KEY);
-  if (!raw) return false;
+  if (!raw) return false; // fetch from API if no local data
   try {
     const parsed = JSON.parse(raw);
     todos = parsed.todos || [];
@@ -18,7 +18,7 @@ function loadFromLS() {
   } catch { return false; }
 }
 
-// DOM helpers
+// HTML References
 const pendingList   = document.getElementById('pending-list');
 const completedList = document.getElementById('completed-list');
 const input         = document.getElementById('new-todo-input');
@@ -29,7 +29,6 @@ const toast         = document.getElementById('toast');
 let toastTimer;
 function showToast(msg, isError = false) {
   toast.textContent = msg;
-  toast.style.background = isError ? '#c0392b' : '#333';
   toast.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
@@ -56,14 +55,14 @@ function createItemEl(todo) {
   deleteBtn.title = 'Delete';
 
   if (todo.completed) {
-    // [move←] [title] [edit] [delete]
+    // [move left] [title] [edit] [delete]
     const moveBtn = document.createElement('button');
     moveBtn.className = 'btn btn-move-pending';
     moveBtn.dataset.action = 'toggle';
     moveBtn.title = 'Move to Pending';
     li.append(moveBtn, titleSpan, editBtn, deleteBtn);
   } else {
-    // [title] [edit] [delete] [move→]
+    // [title] [edit] [delete] [move right]
     const moveBtn = document.createElement('button');
     moveBtn.className = 'btn btn-move-complete';
     moveBtn.dataset.action = 'toggle';
@@ -97,7 +96,7 @@ async function apiFetch(url, options = {}) {
 
 // CRUD operations
 
-// GET the initial tasks
+// GET the initial tasks from API
 async function fetchTodos() {
   const data = await apiFetch(`${API}?limit=10&skip=0`);
   todos = data.todos;
@@ -141,7 +140,7 @@ async function deleteTodo(id) {
   }
 }
 
-// PUT (toggle) completion
+// PUT (toggle) between completed and pending
 async function toggleTodo(id) {
   const todo = todos.find(t => t.id === id);
   if (!todo) return;
@@ -260,7 +259,7 @@ input.addEventListener('keydown', e => { if (e.key === 'Enter') handleAdd(); });
     try {
       await fetchTodos();
     } catch {
-      showToast('Could not reach API. Start adding todos!', true);
+      showToast('Start adding todos!', true);
       render();
     }
   }
